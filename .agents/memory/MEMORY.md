@@ -1,0 +1,2 @@
+- [React inert attribute](react-inert-attribute.md) — use boolean `true`/`undefined`, not `""`, to avoid a console warning when toggling `inert`.
+- [Screenshot tool timing on animated loaders](screenshot-loader-timing.md) — appPreview screenshots load the page fresh each time and can consistently land mid-animation.
