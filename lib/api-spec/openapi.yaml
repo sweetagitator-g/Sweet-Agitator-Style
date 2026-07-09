@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: shop
+    description: Shopify storefront data (products, collections, cart)
+  - name: subscribers
+    description: Email list subscription capture
 paths:
   /healthz:
     get:
@@ -24,6 +28,136 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /shop/collections:
+    get:
+      operationId: listCollections
+      tags: [shop]
+      summary: List storefront collections
+      responses:
+        "200":
+          description: Collections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Collection"
+  /shop/collections/{handle}:
+    get:
+      operationId: getCollection
+      tags: [shop]
+      summary: Get a collection and its products by handle
+      parameters:
+        - name: handle
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Collection detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /shop/products:
+    get:
+      operationId: listProducts
+      tags: [shop]
+      summary: List storefront products
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+  /shop/products/{handle}:
+    get:
+      operationId: getProduct
+      tags: [shop]
+      summary: Get a product by handle
+      parameters:
+        - name: handle
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /shop/cart:
+    post:
+      operationId: createCart
+      tags: [shop]
+      summary: Create a Shopify cart for one line item and return the hosted checkout URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CartLineInput"
+      responses:
+        "200":
+          description: Cart created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResult"
+        "400":
+          description: Invalid line item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /subscribers:
+    post:
+      operationId: createSubscriber
+      tags: [subscribers]
+      summary: Add an email to the drop/subscriber list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriberInput"
+      responses:
+        "201":
+          description: Subscribed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscriber"
+        "400":
+          description: Invalid email
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +167,141 @@ components:
           type: string
       required:
         - status
-
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    Money:
+      type: object
+      required: [amount, currencyCode]
+      properties:
+        amount:
+          type: string
+        currencyCode:
+          type: string
+    ProductImage:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+        altText:
+          type: ["string", "null"]
+    SelectedOption:
+      type: object
+      required: [name, value]
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+    ProductVariant:
+      type: object
+      required: [id, title, price, availableForSale, selectedOptions]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        price:
+          $ref: "#/components/schemas/Money"
+        availableForSale:
+          type: boolean
+        selectedOptions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SelectedOption"
+    Product:
+      type: object
+      required: [id, handle, title, descriptionHtml, images, minPrice, maxPrice, variants, tags]
+      properties:
+        id:
+          type: string
+        handle:
+          type: string
+        title:
+          type: string
+        descriptionHtml:
+          type: string
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImage"
+        minPrice:
+          $ref: "#/components/schemas/Money"
+        maxPrice:
+          $ref: "#/components/schemas/Money"
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductVariant"
+        tags:
+          type: array
+          items:
+            type: string
+    Collection:
+      type: object
+      required: [handle, title, description, image]
+      properties:
+        handle:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        image:
+          oneOf:
+            - $ref: "#/components/schemas/ProductImage"
+            - type: "null"
+    CollectionDetail:
+      type: object
+      required: [handle, title, description, image, products]
+      properties:
+        handle:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        image:
+          oneOf:
+            - $ref: "#/components/schemas/ProductImage"
+            - type: "null"
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+    CartLineInput:
+      type: object
+      required: [variantId, quantity]
+      properties:
+        variantId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+    CartResult:
+      type: object
+      required: [checkoutUrl]
+      properties:
+        checkoutUrl:
+          type: string
+    SubscriberInput:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          minLength: 3
+    Subscriber:
+      type: object
+      required: [id, email, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        createdAt:
+          type: string
