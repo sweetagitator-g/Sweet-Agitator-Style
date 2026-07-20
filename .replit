@@ -22,5 +22,10 @@ timeoutMs = 20000
 [userenv]
 
 [userenv.shared]
-SHOPIFY_SHOP_DOMAIN = "implicit-ostrich-z2qzne.myshopify.com"
 SHOPIFY_STOREFRONT_ACCESS_TOKEN = "159511b7f4bc9030b7f9c103bf6c6276"
+
+[userenv.development]
+SHOPIFY_SHOP_DOMAIN = "uukgyq-r9.myshopify.com"
+
+[userenv.production]
+SHOPIFY_SHOP_DOMAIN = "uukgyq-r9.myshopify.com"
