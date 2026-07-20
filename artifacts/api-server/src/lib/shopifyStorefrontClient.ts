@@ -77,17 +77,24 @@ export async function getShopifyStorefrontConfig(
     return cachedConfig.value;
   }
 
+  // Fast path: use env vars when the OpenInt connection proxy isn't serving settings
+  // (e.g. dev store provisioned by the Replit Shopify connector before Storefront
+  // token minting is surfaced through the connection endpoint).
+  const envDomain = process.env.SHOPIFY_SHOP_DOMAIN;
+  const envToken = process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN;
+  if (envDomain && envToken) {
+    cachedConfig = {
+      value: { shopDomain: envDomain, storefrontAccessToken: envToken },
+      expiresAt: Date.now() + CONFIG_CACHE_TTL_MS,
+    };
+    return cachedConfig.value;
+  }
+
   const { connectionUrl, token } = getOpenIntConnectionConfig();
-  // `cache: "no-store"` opts out of framework-enhanced fetch caching
-  // (Next.js SSR / server actions, edge runtimes). This helper's own
-  // 60s TTL + the 401/403 forceRefresh path are the only intended cache
-  // boundaries; framework caching would defeat the retry by handing
-  // back a stale connection response after OpenInt remints the
-  // Storefront token (e.g. during Go Live).
   const resp = await fetch(connectionUrl, {
     headers: {
       Accept: "application/json",
-      X_REPLIT_TOKEN: token,
+      "X-Replit-Token": token,
     },
     cache: "no-store",
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -101,13 +108,10 @@ export async function getShopifyStorefrontConfig(
   const settings = data.items?.[0]?.settings;
   if (!settings?.shop_domain || !settings.storefront_access_token) {
     throw new Error(
-      "Shopify Store integration is missing Storefront settings. Recreate the integration after OpenInt provisions a Storefront token.",
+      "Shopify Store integration is missing Storefront settings. Set SHOPIFY_SHOP_DOMAIN and SHOPIFY_STOREFRONT_ACCESS_TOKEN env vars, or recreate the integration.",
     );
   }
 
-  // Extract only the Storefront-facing fields so unrelated private
-  // settings (Admin tokens, refresh state, transfer status, shop_id)
-  // never reach generated app code or the in-memory cache.
   cachedConfig = {
     value: {
       shopDomain: settings.shop_domain,

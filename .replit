@@ -18,3 +18,9 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[userenv]
+
+[userenv.shared]
+SHOPIFY_SHOP_DOMAIN = "implicit-ostrich-z2qzne.myshopify.com"
+SHOPIFY_STOREFRONT_ACCESS_TOKEN = "159511b7f4bc9030b7f9c103bf6c6276"

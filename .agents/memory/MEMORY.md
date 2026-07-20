@@ -1,2 +1,3 @@
 - [React inert attribute](react-inert-attribute.md) — use boolean `true`/`undefined`, not `""`, to avoid a console warning when toggling `inert`.
 - [Screenshot tool timing on animated loaders](screenshot-loader-timing.md) — appPreview screenshots load the page fresh each time and can consistently land mid-animation.
+- [Shopify Storefront Setup](shopify-storefront-setup.md) — dev store seeding quirks, Storefront token workaround, Smart Collections must publish to "Replit" publication.
